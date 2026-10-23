@@ -1,0 +1,5 @@
+[
+  {"name": "HW 3", "class": "CS 101", "due": "2026-10-27", "done": false},
+  {"name": "Lab 5", "class": "Physics", "due": "2026-10-25", "done": false},
+  {"name": "Essay draft", "class": "English", "due": "2026-10-30", "done": true}
+]
