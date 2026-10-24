@@ -2,9 +2,9 @@ name: Assignment reminders
 
 on:
   schedule:
-    - cron: "0 * * * *"    # every hour: urgent nags
-    - cron: "0 12 * * *"   # 12:00 UTC = 8 AM New York: morning summary
-  workflow_dispatch:       # lets you run it manually with a button
+    - cron: "17 * * * *"    # every hour at :17 - urgent nags
+    - cron: "20 20 * * *"   # 4:20 PM New York - daily summary
+  workflow_dispatch:        # manual "Run workflow" button
 
 jobs:
   remind:
@@ -19,10 +19,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install gradescopeapi python-dotenv requests
-      - name: Morning summary
-        if: github.event.schedule == '0 12 * * *'
+      - name: Daily summary
+        if: github.event.schedule == '20 20 * * *' || github.event_name == 'workflow_dispatch'
         run: python tracker.py summary
       - name: Urgent nags
-        if: github.event.schedule != '0 12 * * *'
+        if: github.event.schedule != '20 20 * * *' && github.event_name != 'workflow_dispatch'
         run: python tracker.py
-        
+      
