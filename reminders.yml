@@ -1,0 +1,27 @@
+name: Assignment reminders
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # every hour at :17 - urgent nags
+    - cron: "5 20 * * *"   # 4:05 PM New York - daily summary
+  workflow_dispatch:       # manual "Run workflow" button
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    env:
+      GS_EMAIL: ${{ secrets.GS_EMAIL }}
+      GS_PASSWORD: ${{ secrets.GS_PASSWORD }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install gradescopeapi python-dotenv requests
+      - name: Daily summary
+        if: github.event.schedule == '5 20 * * *' || github.event_name == 'workflow_dispatch'
+        run: python tracker.py summary
+      - name: Urgent nags
+        if: github.event.schedule != '5 20 * * *' && github.event_name != 'workflow_dispatch'
+        run: python tracker.py
