@@ -1,18 +1,37 @@
-import json
+import os
 import requests
-from datetime import date
+from datetime import datetime
+from dotenv import load_dotenv
+from gradescopeapi.classes.connection import GSConnection
 
-with open("assignments.json") as f:
-    assignments = json.load(f)
+load_dotenv()
+TOPIC = os.getenv("NTFY_TOPIC")
+CURRENT_SEMESTER = ("Fall", "2026")
 
-today = date.today()
+connection = GSConnection()
+connection.login(os.getenv("GS_EMAIL"), os.getenv("GS_PASSWORD"))
+courses = connection.account.get_courses()
 
-for a in sorted(assignments, key=lambda a: a["due"]):
-    if a["done"]:
+now = datetime.now().astimezone()
+
+for course_id, course in courses["student"].items():
+    if (course.semester, course.year) != CURRENT_SEMESTER:
         continue
-    days_left = (date.fromisoformat(a["due"]) - today).days
-    if days_left <= 2:
-        requests.post(
-            "https://ntfy.sh/maha-hw-x7k29q",
-            data=f"{a['name']} is due in {days_left} days!".encode("utf-8"),
-        )
+
+    for a in connection.account.get_assignments(course_id):
+        # skip things with no deadline, and things you already turned in
+        if a.due_date is None or a.submissions_status == "Submitted":
+            continue
+
+        time_left = a.due_date - now
+        if time_left.total_seconds() < 0:
+            continue  # already past due
+
+        days_left = time_left.days
+        print(f"{a.name} ({course.full_name}) - {days_left} days left")
+
+        if days_left <= 2:
+            requests.post(
+                f"https://ntfy.sh/{TOPIC}",
+                data=f"{a.name} ({course.full_name}) is due in {days_left} days!".encode("utf-8"),
+            )
